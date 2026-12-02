@@ -57,7 +57,16 @@ export function build(x: ExpressionInput, argsArray?: string[]): (...args: numbe
 		importFunction(name, imports);
 	});
 
-	const functionArgs = argsArray || x.variables().sort();
+	const variables = x.variables();
+	const functionArgs = argsArray ? validateArgNames(argsArray) : variables.sort();
+	// Every free variable must be a parameter; the body references variables by name, so one that
+	// is not a parameter would read the JavaScript global of that name (e.g. `process`).
+	const argSet = new Set(functionArgs);
+	for (const v of variables) {
+		if (!argSet.has(v)) {
+			throw new UnsupportedOperationError(message('buildFunctionUnboundVariable', { variable: v }));
+		}
+	}
 	const functionDef = `${constants} return ${body}`;
 	const compiled = new Function(
 		...functionArgs,
@@ -93,6 +102,40 @@ function importFunction(
 	imports[0].push(name);
 	imports[1].push(fn);
 	return imports;
+}
+
+/** Valid JavaScript identifier for a compiled-function parameter: letters, digits, underscore. */
+const VALID_ARG_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/u;
+
+/** Reserved words that must not be used as compiled-function parameter names. */
+const RESERVED_ARG_NAMES = new Set(
+	(
+		'arguments await break case catch class const continue debugger default delete do else enum ' +
+		'eval export extends false finally for function if implements import in instanceof interface ' +
+		'let new null package private protected public return static super switch this throw true try ' +
+		'typeof var void while with yield'
+	).split(' ')
+);
+
+/**
+ * Validates the caller-supplied parameter names for {@link build}. They are written verbatim into
+ * the generated `new Function` parameter list, so each must be a plain identifier that is not a
+ * reserved word; otherwise the compiled source could be altered.
+ *
+ * @throws {@link core!UnsupportedOperationError} If any name is not a valid parameter name.
+ */
+function validateArgNames(argsArray: string[]): string[] {
+	if (!Array.isArray(argsArray)) {
+		throw new UnsupportedOperationError(message('buildFunctionInvalidArgName', { name: String(argsArray) }));
+	}
+	for (const name of argsArray) {
+		if (typeof name !== 'string' || !VALID_ARG_NAME.test(name) || RESERVED_ARG_NAMES.has(name)) {
+			throw new UnsupportedOperationError(
+				message('buildFunctionInvalidArgName', { name: typeof name === 'string' ? name : typeof name })
+			);
+		}
+	}
+	return argsArray;
 }
 
 function collectConstants(x: Expression) {

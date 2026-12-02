@@ -194,6 +194,10 @@ const catalog: MessageCatalog = {
 		unsupportedOperation: 'Deze bewerking wordt momenteel niet ondersteund!',
 		buildFunctionUnsupportedFunction:
 			'buildFunction kan de functie "{{function}}" niet compileren naar JavaScript-rekenkunde met getallen!',
+		buildFunctionInvalidArgName:
+			'buildFunction heeft een ongeldige argumentnaam ontvangen: "{{name}}" is geen geldige variabelenaam!',
+		buildFunctionUnboundVariable:
+			'buildFunction kan "{{variable}}" niet compileren omdat het niet in de argumentenlijst staat!',
 		buildFunctionComplexUnsupported:
 			'buildFunction kan uitdrukkingen met de imaginaire eenheid niet compileren naar JavaScript-rekenkunde met getallen!',
 		malformedExpression: 'Kan de onjuist gevormde uitdrukking niet parseren!',

@@ -194,6 +194,10 @@ const catalog: MessageCatalog = {
 		unsupportedOperation: '¡Esta operación no está soportada actualmente!',
 		buildFunctionUnsupportedFunction:
 			'¡buildFunction no puede compilar la función "{{function}}" a aritmética numérica de JavaScript!',
+		buildFunctionInvalidArgName:
+			'¡buildFunction recibió un nombre de argumento no válido: "{{name}}" no es un nombre de variable válido!',
+		buildFunctionUnboundVariable:
+			'¡buildFunction no puede compilar "{{variable}}" porque no está en la lista de argumentos!',
 		buildFunctionComplexUnsupported:
 			'¡buildFunction no puede compilar expresiones que contienen la unidad imaginaria a aritmética numérica de JavaScript!',
 		malformedExpression: '¡No se puede analizar la expresión malformada!',

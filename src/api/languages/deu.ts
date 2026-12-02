@@ -194,6 +194,10 @@ const catalog: MessageCatalog = {
 		unsupportedOperation: 'Diese Operation wird derzeit nicht unterstützt!',
 		buildFunctionUnsupportedFunction:
 			'buildFunction kann die Funktion „{{function}}“ nicht in JavaScript-Zahlenarithmetik kompilieren!',
+		buildFunctionInvalidArgName:
+			'buildFunction hat einen ungültigen Argumentnamen erhalten: „{{name}}“ ist kein gültiger Variablenname!',
+		buildFunctionUnboundVariable:
+			'buildFunction kann „{{variable}}“ nicht kompilieren, da es nicht in der Argumentliste enthalten ist!',
 		buildFunctionComplexUnsupported:
 			'buildFunction kann Ausdrücke mit der imaginären Einheit nicht in JavaScript-Zahlenarithmetik kompilieren!',
 		malformedExpression: 'Der fehlerhafte Ausdruck konnte nicht geparst werden!',
