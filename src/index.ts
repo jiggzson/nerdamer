@@ -930,7 +930,8 @@ nerdamer.errors = errors;
  * @param argsArray - Optional argument names in call order.
  * @returns A numeric function accepting and returning JavaScript numbers.
  * @throws {@link core!UnsupportedOperationError} If a surviving function has no faithful
- * JavaScript-number implementation.
+ * JavaScript-number implementation, if `argsArray` is not an array of distinct strings, or if
+ * the expression has a free variable that is not listed in `argsArray`.
  *
  * @example
  * ```ts
