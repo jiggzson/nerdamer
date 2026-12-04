@@ -36,7 +36,9 @@ import type { ExpressionInput } from '../../types';
  * @param argsArray - Variable names in the positional order expected by the compiled function.
  * @returns The compiled JavaScript-number function.
  * @throws {@link core!UnsupportedOperationError} If the expression contains the imaginary unit or a
- * function for which no faithful JavaScript-number implementation is registered.
+ * function for which no faithful JavaScript-number implementation is registered; if `argsArray`
+ * is not an array of distinct strings; or if the expression has a free variable that is not
+ * listed in `argsArray`.
  *
  * @example
  * ```ts
@@ -50,31 +52,126 @@ export function build(x: ExpressionInput, argsArray?: string[]): (...args: numbe
 	if (x.hasVariable(Expression.imaginary)) {
 		throw new UnsupportedOperationError(message('buildFunctionComplexUnsupported'));
 	}
-	const constants = collectConstants(x);
-	const body = `${x.text({ wrapPow: true })};`.replace(/\^/g, '**');
 	const imports: [string[], JsFunction[]] = [[], []];
 	x.functions().forEach((name: string) => {
 		importFunction(name, imports);
 	});
 
 	const variables = x.variables();
-	const functionArgs = argsArray ? validateArgNames(argsArray) : variables.sort();
-	// Every free variable must be a parameter; the body references variables by name, so one that
-	// is not a parameter would read the JavaScript global of that name (e.g. `process`).
-	const argSet = new Set(functionArgs);
+	const functionArgs = argsArray === undefined ? variables.sort() : validateArgNames(argsArray);
+	// Every free variable must be a parameter. Checked up front for a precise error message; the
+	// tokenizer below independently refuses any identifier it cannot map.
+	const argIndex = new Map(functionArgs.map((name, i) => [name, i]));
 	for (const v of variables) {
-		if (!argSet.has(v)) {
+		if (!argIndex.has(v)) {
 			throw new UnsupportedOperationError(message('buildFunctionUnboundVariable', { variable: v }));
 		}
 	}
-	const functionDef = `${constants} return ${body}`;
-	const compiled = new Function(
-		...functionArgs,
-		...imports[0],
-		functionDef
-	) as (...args: Array<number | JsFunction>) => number;
 
-	return (...args: number[]) => compiled(...args, ...imports[1]);
+	const body = compileBody(x.text({ wrapPow: true }), argIndex, imports[0], collectConstants(x));
+	const params = functionArgs.map((_, i) => `$${i}`).join(',');
+	const importParams = imports[0].map((_, i) => `$f${i}`);
+	// Imports are bound once through a closure, so call-time arguments can never reach them.
+	const factory = new Function(
+		...importParams,
+		`'use strict'; return function (${params}) { return ${body}; };`
+	) as (...fns: JsFunction[]) => (...args: number[]) => number;
+	const compiled = factory(...imports[1]);
+	const arity = functionArgs.length;
+
+	return (...args: number[]) => compiled(...args.slice(0, arity));
+}
+
+/** Numeric literal as emitted by `Expression.text` (including exponent forms such as `1e-30`). */
+const NUMBER_TOKEN = /\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?/uy;
+/** ECMAScript identifier (no escapes). */
+const IDENTIFIER_TOKEN = /[\p{ID_Start}$_][\p{ID_Continue}$\u200C\u200D]*/uy;
+/** Operator and grouping characters that may pass through to the generated source unchanged. */
+const PASSTHROUGH = new Set(['+', '-', '*', '/', '(', ')', ',', ' ']);
+
+/**
+ * Rewrites the text of an expression into JavaScript source in which every identifier is generated
+ * by the compiler: variables become positional parameters (`$0`, `$1`, ...), functions become
+ * imported values (`$f0`, ...), and constants become numeric literals.
+ *
+ * @remarks
+ * No name taken from the expression or from the caller is ever written into the generated source,
+ * so JavaScript keywords, Unicode names and name collisions need no special handling, and an
+ * identifier that cannot be mapped is rejected instead of resolving to a JavaScript global.
+ * Characters outside a fixed operator set are rejected as well.
+ */
+function compileBody(
+	text: string,
+	argIndex: Map<string, number>,
+	importNames: string[],
+	constants: Map<string, number>
+): string {
+	let out = '';
+	let pos = 0;
+	while (pos < text.length) {
+		NUMBER_TOKEN.lastIndex = pos;
+		IDENTIFIER_TOKEN.lastIndex = pos;
+		const number = NUMBER_TOKEN.exec(text);
+		if (number) {
+			out += number[0];
+			pos = NUMBER_TOKEN.lastIndex;
+			continue;
+		}
+		const identifier = IDENTIFIER_TOKEN.exec(text);
+		if (identifier) {
+			const name = identifier[0];
+			pos = IDENTIFIER_TOKEN.lastIndex;
+			const isCall = text[pos] === '(';
+			const importSlot = isCall ? importNames.indexOf(name) : -1;
+			if (importSlot !== -1) {
+				out += `$f${importSlot}`;
+			} else if (!isCall && argIndex.has(name)) {
+				out += `$${argIndex.get(name)}`;
+			} else if (!isCall && constants.has(name)) {
+				out += `(${constants.get(name)})`;
+			} else {
+				throw new UnsupportedOperationError(
+					message('buildFunctionUnboundVariable', { variable: name })
+				);
+			}
+			continue;
+		}
+		const char = text[pos];
+		if (char === '^') {
+			out += '**';
+		} else if (PASSTHROUGH.has(char)) {
+			out += char;
+		} else {
+			throw new UnsupportedOperationError(message('unsupportedOperation'));
+		}
+		pos++;
+	}
+	return out;
+}
+
+/**
+ * Validates the caller-supplied parameter order for {@link build}. Names are only compared with
+ * the expression's variables and never written into generated source, so they need only be
+ * distinct strings.
+ *
+ * @throws {@link core!UnsupportedOperationError} If `argsArray` is not an array of distinct strings.
+ */
+function validateArgNames(argsArray: string[]): string[] {
+	if (!Array.isArray(argsArray)) {
+		throw new UnsupportedOperationError(
+			message('buildFunctionInvalidArgName', { name: String(argsArray) })
+		);
+	}
+	const seen = new Set<string>();
+	for (const name of argsArray as unknown[]) {
+		if (typeof name !== 'string' || seen.has(name)) {
+			throw new UnsupportedOperationError(
+				message('buildFunctionInvalidArgName', { name: typeof name === 'string' ? name : typeof name })
+			);
+		}
+		seen.add(name);
+	}
+	return argsArray;
 }
 
 /**
@@ -104,54 +201,17 @@ function importFunction(
 	return imports;
 }
 
-/** Valid JavaScript identifier for a compiled-function parameter: letters, digits, underscore. */
-const VALID_ARG_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/u;
-
-/** Reserved words that must not be used as compiled-function parameter names. */
-const RESERVED_ARG_NAMES = new Set(
-	(
-		'arguments await break case catch class const continue debugger default delete do else enum ' +
-		'eval export extends false finally for function if implements import in instanceof interface ' +
-		'let new null package private protected public return static super switch this throw true try ' +
-		'typeof var void while with yield'
-	).split(' ')
-);
-
-/**
- * Validates the caller-supplied parameter names for {@link build}. They are written verbatim into
- * the generated `new Function` parameter list, so each must be a plain identifier that is not a
- * reserved word; otherwise the compiled source could be altered.
- *
- * @throws {@link core!UnsupportedOperationError} If any name is not a valid parameter name.
- */
-function validateArgNames(argsArray: string[]): string[] {
-	if (!Array.isArray(argsArray)) {
-		throw new UnsupportedOperationError(message('buildFunctionInvalidArgName', { name: String(argsArray) }));
+/** Named constants that may appear in expression text, with their JavaScript-number values. */
+function collectConstants(x: Expression): Map<string, number> {
+	const constants = new Map<string, number>();
+	if (x.hasVariable(PI_NAME)) {
+		constants.set(PI_NAME, Math.PI);
 	}
-	for (const name of argsArray) {
-		if (typeof name !== 'string' || !VALID_ARG_NAME.test(name) || RESERVED_ARG_NAMES.has(name)) {
-			throw new UnsupportedOperationError(
-				message('buildFunctionInvalidArgName', { name: typeof name === 'string' ? name : typeof name })
-			);
-		}
+	if (x.hasVariable(E)) {
+		constants.set(E, Math.E);
 	}
-	return argsArray;
-}
-
-function collectConstants(x: Expression) {
-	const EULER_GAMMA_IDENTIFIER = 'EULER_GAMMA';
-	const constants: string[] = [];
-	const nativeConstants: Record<string, number> = { [PI_NAME]: Math.PI, [E]: Math.E };
-	function setConstant(name: string, value: number) {
-		constants.push(`var ${name} = ${value};\n`);
-	}
-	[PI_NAME, E].forEach(e => {
-		if (x.hasVariable(e)) {
-			setConstant(e, nativeConstants[e]);
-		}
-	});
 	if ([CI, CHI, SI, SHI, LI, EI].some(f => x.hasFunction(f, true))) {
-		setConstant(EULER_GAMMA_IDENTIFIER, EULER_GAMMA);
+		constants.set('EULER_GAMMA', EULER_GAMMA);
 	}
-	return constants.join(' ');
+	return constants;
 }

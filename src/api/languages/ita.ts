@@ -195,7 +195,7 @@ const catalog: MessageCatalog = {
 		buildFunctionUnsupportedFunction:
 			'buildFunction non può compilare la funzione "{{function}}" nell’aritmetica numerica JavaScript!',
 		buildFunctionInvalidArgName:
-			'buildFunction ha ricevuto un nome di argomento non valido: "{{name}}" non è un nome di variabile valido!',
+			'buildFunction si aspetta un array di nomi di variabili distinti, ma ha ricevuto "{{name}}"!',
 		buildFunctionUnboundVariable:
 			'buildFunction non può compilare "{{variable}}" perché non è nella lista degli argomenti!',
 		buildFunctionComplexUnsupported:

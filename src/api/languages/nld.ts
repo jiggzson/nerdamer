@@ -195,7 +195,7 @@ const catalog: MessageCatalog = {
 		buildFunctionUnsupportedFunction:
 			'buildFunction kan de functie "{{function}}" niet compileren naar JavaScript-rekenkunde met getallen!',
 		buildFunctionInvalidArgName:
-			'buildFunction heeft een ongeldige argumentnaam ontvangen: "{{name}}" is geen geldige variabelenaam!',
+			'buildFunction verwacht een array met verschillende variabelenamen, maar ontving "{{name}}"!',
 		buildFunctionUnboundVariable:
 			'buildFunction kan "{{variable}}" niet compileren omdat het niet in de argumentenlijst staat!',
 		buildFunctionComplexUnsupported:

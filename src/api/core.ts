@@ -63,7 +63,9 @@ export type { NumericalFunctionSource } from '../core/functions/connectFunctions
  * @param argsArray - Variable names in the positional order expected by the compiled function.
  * @returns The compiled JavaScript-number function.
  * @throws {@link core!UnsupportedOperationError} If the expression contains the imaginary unit or a
- * function for which no matching JavaScript-number implementation is registered.
+ * function for which no matching JavaScript-number implementation is registered; if `argsArray`
+ * is not an array of distinct strings; or if the expression has a free variable that is not
+ * listed in `argsArray`.
  *
  * @example
  * ```ts

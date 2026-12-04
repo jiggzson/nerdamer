@@ -229,7 +229,7 @@ export const EnglishErrorMessages = {
 		buildFunctionUnsupportedFunction:
 			'buildFunction cannot compile the function "{{function}}" to JavaScript number arithmetic!',
 		buildFunctionInvalidArgName:
-			'buildFunction received an invalid argument name: "{{name}}" is not a valid variable name!',
+			'buildFunction expects an array of distinct variable names, but received "{{name}}"!',
 		buildFunctionUnboundVariable:
 			'buildFunction cannot compile "{{variable}}" because it is not in the argument list!',
 		buildFunctionComplexUnsupported:
