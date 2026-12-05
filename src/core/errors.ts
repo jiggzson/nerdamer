@@ -228,6 +228,10 @@ export const EnglishErrorMessages = {
 		unsupportedOperation: 'This operation is currently not supported!',
 		buildFunctionUnsupportedFunction:
 			'buildFunction cannot compile the function "{{function}}" to JavaScript number arithmetic!',
+		buildFunctionInvalidArgName:
+			'buildFunction expects an array of distinct variable names, but received "{{name}}"!',
+		buildFunctionUnboundVariable:
+			'buildFunction cannot compile "{{variable}}" because it is not in the argument list!',
 		buildFunctionComplexUnsupported:
 			'buildFunction cannot compile expressions containing the imaginary unit to JavaScript number arithmetic!',
 		malformedExpression: 'Unable to parse malformed expression!',

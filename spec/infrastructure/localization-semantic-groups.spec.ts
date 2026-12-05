@@ -13,9 +13,9 @@ describe('semantic localization consolidation', () => {
 	const languages: Language[] = ['eng', 'spa', 'fra', 'deu', 'por', 'ita', 'nld'];
 	afterEach(() => { Settings.LANGUAGE = originalLanguage; });
 
-	it('keeps all seven catalogs aligned at 234 keys', () => {
+	it('keeps all seven catalogs aligned at 236 keys', () => {
 		const expected = Object.keys(EnglishErrorMessages).sort();
-		expect(expected).toHaveLength(234);
+		expect(expected).toHaveLength(236);
 		for (const language of languages) {
 			const catalog = ErrorMessages[language];
 			expect(catalog).toBeDefined();
