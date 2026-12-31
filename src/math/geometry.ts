@@ -25,9 +25,12 @@ export function hypot(a: Expression, b: Expression) {
 		a.name !== b.name &&
 		a.isLinear() &&
 		b.isLinear() &&
-		a.getMultiplier().eq(b.getMultiplier())
+		a.getMultiplier().abs().eq(b.getMultiplier().abs()) &&
+		a.getArguments().length === 1 &&
+		b.getArguments().length === 1 &&
+		a.getArguments()[0].eq(b.getArguments()[0])
 	) {
-		retval = Expression.fromRational(a.getMultiplier());
+		retval = Expression.fromRational(a.getMultiplier().abs());
 	} else {
 		const aSquared = power(a, two());
 		const bSquared = power(b, two());
