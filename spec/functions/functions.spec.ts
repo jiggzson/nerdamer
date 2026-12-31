@@ -115,6 +115,14 @@ describe('The hypot function', () => {
 		expect(Parser.parse('hypot(2*a, b)').text()).toBe('(4*a^2+b^2)^(1/2)');
 		expect(Parser.parse('hypot(3, 4)').text()).toBe('5');
 		expect(Parser.parse('hypot(x, x)').text()).toBe('2^(1/2)*abs(x)');
+		expect(Parser.parse('hypot(-3*cos(x), -3*sin(x))').text()).toBe('3');
+		expect(Parser.parse('hypot(3*cos(x), -3*sin(x))').text()).toBe('3');
+		expect(Parser.parse('hypot(3*cos(x), 3*sin(y))').text()).toBe(
+			'(9*cos(x)^2+9*sin(y)^2)^(1/2)'
+		);
+		expect(Parser.parse('hypot(3*cos(x), 3*sin(2*x))').text()).toBe(
+			'(9*cos(x)^2+9*sin(2*x)^2)^(1/2)'
+		);
 	});
 });
 
